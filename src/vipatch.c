@@ -162,6 +162,7 @@ static void load_config(int n) {
                        "# 1080p = render at 1080p instead of 1440p (use with 60 FPS for a steadier frame rate).\n"
                        "# 40 FPS needs 120 Hz output (the 120 Hz switch does it; on a 60 Hz TV it gives 20).\n"
                        "# Use 60 FPS OR 40 FPS, not both.\n"
+                       "# Unlock FPS = 60 FPS at 60 Hz or up to 120 FPS at 120 Hz (no pacing to an even 60). It wins over 60 FPS; not with 40 FPS.\n"
                        "# 120 Hz = the payload switches the video output to 120 Hz itself (no PS Patch System needed; the display must support it).\n"
                        "# First person: R3 + D-pad Right. No clothing: R3 + D-pad Down. Freecam: R3 + D-pad Left.\n"
                        "# Radio: L3 + D-pad Right/Left = next/previous song on Custom. In the wheel on Custom: R2 / L2 = next/previous song, L3 = next folder (subfolders of radio/).\n"
@@ -969,7 +970,8 @@ static const struct pline gHZK[] = {
 };
 #define FRAMELOCK 0xE7BBB08u        /* u8 requested frame lock, 0xFF = auto: writing it makes the game redo SetFlipRate */
 static void hz_pacing(void) {
-    int g60 = cfg_index("60 FPS"), g40 = cfg_index("40 FPS");
+    int g60 = cfg_index("60 FPS"), g40 = cfg_index("40 FPS"), gun = cfg_index("Unlock FPS");
+    if (gun >= 0 && g_on[gun]) { lg("120 Hz pacing: left stock (Unlock FPS: one refresh per frame, up to 120 FPS)"); return; }
     if (g60 < 0 || !g_on[g60] || (g40 >= 0 && g_on[g40])) { lg("120 Hz pacing: left stock (60 FPS not the active cap)"); return; }
     int st = lines_state(gHZK, 6);
     if (st != S_DONE) {
@@ -2854,6 +2856,10 @@ static uint64_t patch_game(pid_t pid, int n) {
             for (int j = 0; j < n; j++) if (g_on[j] && (GROUPS[j].l == gW21 || GROUPS[j].l == gW32)) uw = 1;
             if (uw) { lg("%s: off (an Ultrawide patch is on; they can't be used together)", g->name); continue; }
         }
+        if (!strcmp(g->name, "Unlock FPS")) {   /* shares 60 FPS's lines; 40 FPS writes other values in two of them */
+            int g40 = cfg_index("40 FPS");
+            if (g40 >= 0 && g_on[g40]) { lg("%s: off (40 FPS is on; use one FPS setting)", g->name); continue; }
+        }
         if (in_own(g)) { lg("%s: later, once the game has started (own memory block)", g->name); later++; continue; }
         if (g->l == g_names && base != 0x400000) { lg("%s: SKIPPED (eboot base is not 0x400000)", g->name); skipped++; continue; }
         if (st[i] == S_ORIG) st[i] = group_state(base, g);   /* re-check: an earlier patch may share these bytes */
@@ -2865,7 +2871,7 @@ static uint64_t patch_game(pid_t pid, int n) {
             struct pgroup f = { "", 0, 1, &gL[2] };
             if (group_state(base, &f) == S_ORIG && !apply_group(base, &f)) lg("No Bloom: force line added");
         }
-        if (!strcmp(g->name, "60 FPS") || !strcmp(g->name, "40 FPS")) {   /* game already running: refresh the frame time it computed at 30 */
+        if (!strcmp(g->name, "60 FPS") || !strcmp(g->name, "40 FPS") || !strcmp(g->name, "Unlock FPS")) {   /* game already running: refresh the frame time it computed at 30 */
             uint32_t us = 1000000 / (g->name[0] == '4' ? 40 : FPS);
             phys_rw(base + 0xe3be220, &us, 4, 1);
             if (g->name[0] == '4') { uint8_t lock = 3; phys_rw(base + 0xe7bbb08, &lock, 1, 1); }   /* 3 vblanks at 120 Hz = 40 */

@@ -18,7 +18,7 @@ VI-Patch is a set of patches for Grand Theft Auto VI. Use them with [PS Patch Sy
 
 ## Patches
 
-- **Unlock FPS (XML only)**: 60 FPS at 60 Hz, or 120 FPS at 120 Hz (forced on in PS Patch System settings).
+- **Unlock FPS**: 60 FPS at 60 Hz, or up to 120 FPS at 120 Hz (XML: 120 Hz forced on in PS Patch System settings; payload: the 120 Hz switch). Use it instead of 60 FPS or 40 FPS.
 
 - **60 FPS**: removes the 30 fps cap. Needs 120 Hz forced on in PS Patch System settings.
 
@@ -102,7 +102,6 @@ VI-Patch is a set of patches for Grand Theft Auto VI. Use them with [PS Patch Sy
 Most patches work with **both**. A few don't:
 
 - 📦 **Payload only:** Custom radio · Unlock hidden settings · Third person FOV · Color filter · 120 Hz switch
-- 📄 **XML only:** Unlock FPS
 
 > [!NOTE]
 > Patches marked **(payload only)** or **(XML only)** in the list below only work with that one.
@@ -131,6 +130,7 @@ You need a PS5 with **[PS Patch System](https://github.com/illusionyy/ps-patch-s
 > ```ini
 > 60 FPS=1
 > 40 FPS=0
+> Unlock FPS=0
 > 120 Hz=1
 > 1080p=0
 > 720p=0
