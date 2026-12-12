@@ -151,7 +151,9 @@ static int phys_rw(uint64_t va, void *buf, size_t len, int wr) {
 /* ------------------------------------------------------------ config: /data/vi-patch/vipatch.txt */
 #define CFG DIR_ "/vipatch.txt"
 static int g_on[48];
-static void load_config(int n) {
+#include <pthread.h>
+static pthread_mutex_t g_cfg_mx = PTHREAD_MUTEX_INITIALIZER;   /* vipatch.txt and the other settings files: main loop vs the settings page thread */
+static void load_config_locked(int n) {
     for (int i = 0; i < n; i++) g_on[i] = GROUPS[i].def;
     FILE *f = fopen(CFG, "r");
     if (!f) {
@@ -163,6 +165,7 @@ static void load_config(int n) {
                        "# 40 FPS needs 120 Hz output (the 120 Hz switch does it; on a 60 Hz TV it gives 20).\n"
                        "# Use 60 FPS OR 40 FPS, not both.\n"
                        "# Unlock FPS = 60 FPS at 60 Hz or up to 120 FPS at 120 Hz (no pacing to an even 60). It wins over 60 FPS; not with 40 FPS.\n"
+                       "# Settings page: open http://<PS5 IP>:8790 in a browser on the same network to switch every patch here.\n"
                        "# 120 Hz = the payload switches the video output to 120 Hz itself (no PS Patch System needed; the display must support it).\n"
                        "# First person: R3 + D-pad Right. No clothing: R3 + D-pad Down. Freecam: R3 + D-pad Left.\n"
                        "# Radio: L3 + D-pad Right/Left = next/previous song on Custom. In the wheel on Custom: R2 / L2 = next/previous song, L3 = next folder (subfolders of radio/).\n"
@@ -206,6 +209,7 @@ static void load_config(int n) {
 }
 
 /* ------------------------------------------------------------ patching */
+static void load_config(int n) { pthread_mutex_lock(&g_cfg_mx); load_config_locked(n); pthread_mutex_unlock(&g_cfg_mx); }
 static int hexb(const char *h, uint8_t *o, int max) {
     int n = 0; unsigned v;
     while (h[0] && h[1] && n < max && sscanf(h, "%2x", &v) == 1) { o[n++] = (uint8_t)v; h += 2; }
@@ -590,7 +594,7 @@ static int nocase_n(const char *a, const char *b, size_t n) {   /* no strncasecm
     return 1;
 }
 /* rewrite one "name=v" line of vipatch.txt (the payload's own file; other lines are copied as they are) */
-static int cfg_set(const char *name, int v) {
+static int cfg_set_locked(const char *name, int v) {
     static char in[16384], out[17000]; size_t n = 0, o = 0; int found = 0;
     FILE *f = fopen(CFG, "r");
     if (f) { n = fread(in, 1, sizeof in - 1, f); fclose(f); }
@@ -611,6 +615,8 @@ static int cfg_set(const char *name, int v) {
     fwrite(out, 1, o, f); fclose(f);
     return 0;
 }
+static int cfg_set(const char *name, int v) { pthread_mutex_lock(&g_cfg_mx); int r = cfg_set_locked(name, v); pthread_mutex_unlock(&g_cfg_mx); return r; }
+#include "webcfg.h"   /* settings page: http://<PS5 IP>:8790 edits vipatch.txt and the other settings files */
 /* No Bloom and No lens flare share gL's line 3 (0xa727e9, forces the modifier slot's apply path). It stays in while
    either of the two is on and goes back only when both are off. */
 static int nb_force(int want) {
@@ -2899,6 +2905,7 @@ int main(void) {
     for (int i = 0; i < ng; i++) if (!strcmp(GROUPS[i].name, "FOV")) fovg = &GROUPS[i];
     load_config(ng);
     for (int i = 0; i < ng; i++) lg("%s=%d", GROUPS[i].name, g_on[i]);
+    web_start();                             /* settings page (own thread): http://<PS5 IP>:8790 */
     if (hz_wanted() && !access(DIR_ "/hfr_shellcore.on", F_OK)) hfr_shellcore();   /* ShellCore HFR port: opt-in only (file hfr_shellcore.on) */       /* 120 Hz: let ShellCore keep the app's 120 Hz mode (PS Patch System port) */
     int ft, fp; fov_read(&ft, &fp);          /* writes a default fov.txt if there is none */
     lg("fov.txt: %d%% / %d%%", ft, fp);

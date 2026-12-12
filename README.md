@@ -164,6 +164,17 @@ You need a PS5 with **[PS Patch System](https://github.com/illusionyy/ps-patch-s
 > FOV=1
 > ```
 
+### Settings page
+
+While the payload runs, open **`http://<PS5 IP>:8790`** in a browser on a phone or PC on the same network (a notification shows the address when the payload starts). It lists **every patch** with a switch, so you don't have to edit `vipatch.txt` by hand:
+
+- **Patches**: switch patches on or off and press **Save**. Changes apply the next time GTA VI starts. Choosing one of a set (60 FPS / 40 FPS / Unlock FPS, 1080p / 720p, the PS5 Pro presets, the Ultrawide modes, the Weather fixes, Mandy / Vicky) turns the others off.
+- **Files**: edit `vipatch.txt`, `fov.txt`, `freecam.txt`, `gyro.txt`, `colorfilter.txt` and `radiovol.txt` as text.
+- **Log**: read `payload.log`.
+
+> [!NOTE]
+> The settings page has no password: anyone on your local network can open it while the payload runs.
+
 ### Payload Manager
 
 Install and update the payload from **[PS5 Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**:
